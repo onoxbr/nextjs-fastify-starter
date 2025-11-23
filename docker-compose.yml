@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+      - DATABASE_URL
+      - BETTER_AUTH_SECRET
+      - CLIENT_ORIGIN
+      # Add your DATABASE_URL here or in a .env file
+      # - DATABASE_URL=postgresql://...
+      # - BETTER_AUTH_SECRET=...
+    restart: always
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        - NEXT_PUBLIC_BETTER_AUTH_URL=${BETTER_AUTH_URL}
+    ports:
+      - "3002:3000"
+    environment:
+      - NODE_ENV=production
+      - BETTER_AUTH_URL=https://api.example.com
+      - BETTER_AUTH_SECRET
+      - BETTER_AUTH_DB
+      # If client-side needs to access API, it might need the public URL, 
+      # but for server-side rendering 'http://api:3001' works.
+      # For client-side fetch, you might need a public domain or localhost mapping.
+      # In Dokploy/Traefik, you'd route /api to the api service.
+    depends_on:
+      - api
+    restart: always
